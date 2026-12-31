@@ -23,6 +23,9 @@ code{font-family:var(--mono);font-size:.9em;overflow-wrap:anywhere}
 .top nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;text-decoration:none;font-weight:500}
 .top nav a[aria-current]{background:var(--ink);color:var(--bg)}
 
+.db{display:flex;border:2px solid var(--ink);border-radius:8px;overflow:hidden}
+.db button{min-height:44px;padding:0 12px;border:0;background:transparent;font-weight:600;font-size:15px}
+.db button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:8px;border:2px solid var(--ink);background:transparent;font-weight:600;text-decoration:none}
 .btn.main{background:var(--ink);color:var(--bg)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -154,3 +157,4 @@ label.rng input{flex:1 1 220px;accent-color:light-dark(#121417,#b8f5d0);min-heig
 .sidebtn{display:flex;width:100%;min-height:46px;align-items:center;justify-content:space-between;border:2px solid var(--ink);border-radius:8px;background:var(--bg);padding:0 14px;font-weight:600}
 .side:not(.open) .in{display:none}.side .in{padding-top:10px}}
 @media(max-width:600px){.node{padding:4px 5px;font-size:14px;white-space:nowrap}.chips button{padding:4px 10px}.top nav a{padding:0 10px}table{font-size:14px}th,td{padding:7px 7px}.exec .r{min-height:0;padding:16px 14px}.box{padding:14px}.tl>div{font-size:13px;padding:7px 8px}.chips.fill button{flex-basis:90px}.bar{grid-template-columns:84px 1fr auto;font-size:14px}}
+@media(max-width:600px){.brand{order:0}.db{order:1}.top nav{order:2;width:100%}}

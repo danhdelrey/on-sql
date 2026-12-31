@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Ôn SQL</title>
-<meta name="claude:search" content="Trang tương tác bằng tiếng Việt để ôn lại SQL và database: 29 bài từ mô hình quan hệ, JOIN, window function đến index, transaction, MVCC, sharding. Mỗi bài có mô phỏng bấm được và câu hỏi tự kiểm tra. Phòng lab chạy PostgreSQL thật trong trình duyệt và chấm bài. SQL tutorial, SQL playground, database course.">
+<meta name="claude:search" content="Trang tương tác bằng tiếng Việt để ôn lại SQL và database: 29 bài từ mô hình quan hệ, JOIN, window function đến index, transaction, MVCC, sharding. Nội dung chọn được Oracle hoặc PostgreSQL. Mỗi bài có mô phỏng bấm được và câu hỏi tự kiểm tra. Phòng lab chạy PostgreSQL thật trong trình duyệt và chấm bài. Oracle SQL, SQL playground, database course.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="css/site.css">
@@ -12,6 +12,7 @@
 <header class="top">
 <a class="brand" href="#tong-quan">Ôn SQL</a>
 <nav aria-label="Chính"><a href="#tong-quan" data-nav="home">Tổng quan</a><a href="#hoc" data-nav="bai">Bài học</a><a href="#lab" data-nav="lab">Phòng lab</a></nav>
+<div class="db" role="group" aria-label="Hệ quản trị"><button type="button" data-db="ora">Oracle</button><button type="button" data-db="pg">PostgreSQL</button></div>
 </header>
 <div id="app"><p style="padding:40px 16px">Đang mở trang…</p></div>
 <script src="js/core.js"></script>
@@ -20,6 +21,7 @@
 <script src="js/lessons-3.js"></script>
 <script src="js/lessons-4.js"></script>
 <script src="js/lessons-5.js"></script>
+<script src="js/oracle.js"></script>
 <script src="js/exercises.js"></script>
 <script src="js/app.js"></script>
 </body>

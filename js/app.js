@@ -2,6 +2,10 @@
 {
 const app = document.getElementById('app');
 const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
+const ora = () => store.d.db !== 'pg';
+// Bài học theo hệ đang chọn: phần của Oracle ghi đè lên bài gốc
+const pick = l => ora() ? { ...l, rep: [], ...ORA[l.id] } : { ...l, rep: [] };
+const nm = l => pick(l).title;
 const nextId = () => (LESSONS.find(l => !store.d.done[l.id]) || LESSONS[0]).id;
 const doneIn = s => LESSONS.filter(l => l.s === s && store.d.done[l.id]).length;
 
@@ -28,8 +32,9 @@ const heroViz = viz({ i: 1 }, s => { const i = +s.i, [, t, p, lb, ct, c, r, keep
 function home() {
   const n = LESSONS.filter(l => store.d.done[l.id]).length, nx = byId[nextId()];
   app.innerHTML = `<section class="hero"><div class="wrap"><div class="intro"><h1>Nhìn từng dòng dữ liệu đi qua câu lệnh SQL</h1><p>Database không chạy câu lệnh theo thứ tự bạn viết. Bấm từng bước để xem mệnh đề nào chạy trước và nó làm gì với bảng.</p></div><div id="hv"></div></div></section>
-  <section class="stages"><div class="wrap"><div class="head"><div><h2>${LESSONS.length} bài, 5 chặng</h2><p class="mute">${n ? `Đã xong ${n} bài. ` : ''}Phòng lab có ${Object.values(EX).flat().length} bài tập chạy trên PostgreSQL thật.</p></div><a class="btn main" href="#bai-${nx.id}">${n === LESSONS.length ? 'Ôn lại từ đầu' : n ? 'Học tiếp' : 'Bắt đầu'}: ${nx.title}</a></div>
-  ${STAGES.map((st, i) => { const L = LESSONS.filter(l => l.s === i); return `<div class="stage"><div><strong>${st}</strong><span class="mute">${doneIn(i)}/${L.length} bài</span></div><ul>${L.map(l => `<li><a href="#bai-${l.id}" class="${store.d.done[l.id] ? 'done' : ''}">${l.title}${store.d.done[l.id] ? ' (xong)' : ''}</a></li>`).join('')}</ul></div>`; }).join('')}</div></section>`;
+  <section class="stages"><div class="wrap"><div class="head"><div><h2>${LESSONS.length} bài, 5 chặng</h2><p class="mute">${n ? `Đã xong ${n} bài. ` : ''}Phòng lab có ${Object.values(EX).flat().length} bài tập chạy trên PostgreSQL thật.</p></div><a class="btn main" href="#bai-${nx.id}">${n === LESSONS.length ? 'Ôn lại từ đầu' : n ? 'Học tiếp' : 'Bắt đầu'}: ${nm(nx)}</a></div>
+  ${STAGES.map((st, i) => { const L = LESSONS.filter(l => l.s === i); return `<div class="stage"><div><strong>${st}</strong><span class="mute">${doneIn(i)}/${L.length} bài</span></div><ul>${L.map(l => `<li><a href="#bai-${l.id}" class="${store.d.done[l.id] ? 'done' : ''}">${nm(l)}${store.d.done[l.id] ? ' (xong)' : ''}</a></li>`).join('')}</ul></div>`; }).join('')}</div></section>`;
+  XF = ora() ? [[/LIMIT 2;/g, 'FETCH FIRST 2 ROWS ONLY;'], [/7 {2}LIMIT/g, '7  FETCH'], [/để LIMIT lấy/g, 'để FETCH FIRST lấy']] : [];
   heroViz(document.getElementById('hv'));
 }
 
@@ -41,17 +46,19 @@ app.addEventListener('click', e => {
 });
 
 /* ---------- Bài học ---------- */
-function lessonPage(l) {
+function lessonPage(raw) {
+  const l = pick(raw);
   store.d.last = l.id; store.save();
-  const k = LESSONS.indexOf(l), nx = LESSONS[k + 1], ex = EX[l.id];
-  app.innerHTML = `<div class="shell">${side('Lộ trình', STAGES.map((st, i) => { const L = LESSONS.filter(x => x.s === i); return `<details ${i === l.s ? 'open' : ''}><summary>${st}<span>${doneIn(i)}/${L.length}</span></summary>${L.map(x => `<a href="#bai-${x.id}" ${x === l ? 'aria-current="page"' : ''}>${x.title}${store.d.done[x.id] ? '<span>Xong</span>' : ''}</a>`).join('')}</details>`; }).join(''))}
+  const k = LESSONS.indexOf(raw), nx = LESSONS[k + 1], ex = EX[l.id];
+  app.innerHTML = `<div class="shell">${side('Lộ trình', STAGES.map((st, i) => { const L = LESSONS.filter(x => x.s === i); return `<details ${i === l.s ? 'open' : ''}><summary>${st}<span>${doneIn(i)}/${L.length}</span></summary>${L.map(x => `<a href="#bai-${x.id}" ${x === raw ? 'aria-current="page"' : ''}>${nm(x)}${store.d.done[x.id] ? '<span>Xong</span>' : ''}</a>`).join('')}</details>`; }).join(''))}
   <main><article class="lesson"><div><h1>${l.title}</h1><p class="def">${md(l.def)}</p></div><div id="lv"></div>
   <section><h2>Các bước làm</h2><ol>${l.steps.map(x => `<li>${md(x)}</li>`).join('')}</ol></section>
-  <section><h2>Cú pháp cần nhớ</h2>${sql(l.code)}</section>
+  <section><h2>Cú pháp ${ora() ? 'Oracle' : 'PostgreSQL'} cần nhớ</h2>${sql(l.code)}</section>
   <section class="trap"><h2>Lỗi hay gặp: ${md(l.trap[0])}</h2><p>${md(l.trap[1])}</p></section>
   <section><h2>Chi tiết nên biết</h2><ul class="facts">${l.facts.map(x => `<li>${md(x)}</li>`).join('')}</ul></section>
   <section><h2>Tự kiểm tra</h2>${l.quiz.map(([q, o], i) => `<div class="quiz" data-q="${i}"><p>${md(q)}</p>${o.map((x, j) => `<button type="button" data-o="${j}">${md(x[0])}</button>`).join('')}<p class="fb mute" aria-live="polite">Chọn một đáp án để xem giải thích.</p></div>`).join('')}</section>
-  <div class="row"><button type="button" class="btn" id="mark">${store.d.done[l.id] ? 'Bỏ đánh dấu xong' : 'Đánh dấu đã xong'}</button>${ex ? `<a class="btn main" href="#lab-${l.id}">Luyện ${ex.length} bài trong lab</a>` : ''}${nx ? `<a class="btn" href="#bai-${nx.id}">Bài sau: ${nx.title}</a>` : '<a class="btn" href="#tong-quan">Về tổng quan</a>'}</div></article></main></div>`;
+  <div class="row"><button type="button" class="btn" id="mark">${store.d.done[l.id] ? 'Bỏ đánh dấu xong' : 'Đánh dấu đã xong'}</button>${ex ? `<a class="btn main" href="#lab-${l.id}">Luyện ${ex.length} bài trong lab</a>` : ''}${nx ? `<a class="btn" href="#bai-${nx.id}">Bài sau: ${nm(nx)}</a>` : '<a class="btn" href="#tong-quan">Về tổng quan</a>'}</div></article></main></div>`;
+  XF = l.rep;
   l.viz(document.getElementById('lv'));
   app.querySelectorAll('.quiz').forEach(d => {
     const [, o, right] = l.quiz[d.dataset.q], fb = d.querySelector('.fb');
@@ -60,7 +67,7 @@ function lessonPage(l) {
       const j = +b.dataset.o; b.className = j === right ? 'ok' : 'no'; fb.classList.remove('mute');
       fb.innerHTML = (j === right || /^Đúng/.test(o[j][1]) ? '' : 'Chưa đúng. ') + md(o[j][1]); };
   });
-  document.getElementById('mark').onclick = () => { if (store.d.done[l.id]) delete store.d.done[l.id]; else store.d.done[l.id] = 1; store.save(); const y = scrollY; lessonPage(l); scrollTo(0, y); document.getElementById('mark').focus({ preventScroll: true }); };
+  document.getElementById('mark').onclick = () => { if (store.d.done[l.id]) delete store.d.done[l.id]; else store.d.done[l.id] = 1; store.save(); const y = scrollY; lessonPage(raw); scrollTo(0, y); document.getElementById('mark').focus({ preventScroll: true }); };
 }
 
 /* ---------- Database trong worker ---------- */
@@ -94,12 +101,13 @@ let labRun = 0;
 function labPage(id, i) {
   const list = id === 'choi' ? [PLAY] : EX[id], x = list[i], key = id + ':' + i, me = ++labRun;
   const ids = LESSONS.filter(l => EX[l.id]);
-  app.innerHTML = `<div class="shell">${side('Danh sách bài tập', `<a href="#lab-choi" ${id === 'choi' ? 'aria-current="page"' : ''}>${PLAY.t}</a>` + ids.map(l => { const E = EX[l.id], d = E.filter((_, k) => store.d.lab[l.id + ':' + k]).length, g = E.filter(e => !e.free).length; return `<details ${l.id === id ? 'open' : ''}><summary>${l.title}<span>${g ? `${d}/${g}` : 'xem'}</span></summary>${E.map((e, k) => `<a href="#lab-${l.id}-${k + 1}" ${l.id === id && k === i ? 'aria-current="page"' : ''}>${esc(e.t)}${store.d.lab[l.id + ':' + k] ? '<span>Đạt</span>' : ''}</a>`).join('')}</details>`; }).join(''))}
+  app.innerHTML = `<div class="shell">${side('Danh sách bài tập', `<a href="#lab-choi" ${id === 'choi' ? 'aria-current="page"' : ''}>${PLAY.t}</a>` + ids.map(l => { const E = EX[l.id], d = E.filter((_, k) => store.d.lab[l.id + ':' + k]).length, g = E.filter(e => !e.free).length; return `<details ${l.id === id ? 'open' : ''}><summary>${nm(l)}<span>${g ? `${d}/${g}` : 'xem'}</span></summary>${E.map((e, k) => `<a href="#lab-${l.id}-${k + 1}" ${l.id === id && k === i ? 'aria-current="page"' : ''}>${esc(e.t)}${store.d.lab[l.id + ':' + k] ? '<span>Đạt</span>' : ''}</a>`).join('')}</details>`; }).join(''))}
   <main><div class="lab"><div><h1>${esc(x.t)}</h1><p style="max-width:72ch;font-size:17px">${md(x.p)}</p></div>
+  ${ora() ? `<p class="fb pad info">Lab chấm bằng PostgreSQL, vì Oracle không chạy được trong trình duyệt. Bài nào khác cú pháp, bạn sẽ thấy cách viết Oracle sau khi làm đạt hoặc bấm “Xem lời giải”. Muốn chạy trên Oracle thật, chép dữ liệu mẫu rồi dán vào <a href="https://freesql.com" target="_blank" rel="noopener">Oracle FreeSQL</a>.<br><button type="button" class="btn" id="cp" style="margin-top:10px">Chép dữ liệu mẫu cho Oracle</button></p>` : ''}
   <details class="schema" ${innerWidth > 860 ? 'open' : ''}><summary>Các bảng có sẵn</summary><div class="cols">${TABLES.map(t => box(t[1], `${t[0]} (${t[3]})`, `<span>${t[2]}</span>`)).join('')}</div></details>
   <div class="editor"><label for="sql">Câu lệnh của bạn</label><textarea id="sql" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
   <div class="row"><button type="button" class="btn main" id="run">${x.free ? 'Chạy' : 'Chạy và chấm'}</button>${x.h ? '<button type="button" class="btn" id="hint">Gợi ý</button>' : ''}${x.a ? '<button type="button" class="btn" id="sol">Xem lời giải</button>' : ''}<button type="button" class="btn" id="reset">Viết lại từ đầu</button></div><p id="ht" hidden></p></div>
-  <div id="fb" class="fb pad info" aria-live="polite">Sửa câu lệnh rồi bấm chạy, hoặc nhấn Ctrl + Enter. Lần chạy đầu cần tải PostgreSQL, khoảng 11 MB.</div><div id="res"></div>
+  <div id="fb" class="fb pad info" aria-live="polite">Sửa câu lệnh rồi bấm chạy, hoặc nhấn Ctrl + Enter. Lần chạy đầu cần tải PostgreSQL, khoảng 11 MB.</div><div id="res"></div><section id="oz" hidden></section>
   <div class="row">${lesson_link(id)}${next_link(id, i)}</div></div></main></div>`;
   const $ = q => document.getElementById(q), ta = $('sql'), fb = $('fb'), res = $('res'), btn = $('run');
   ta.value = store.d.code[key] ?? x.s;
@@ -108,7 +116,11 @@ function labPage(id, i) {
   ta.oninput = () => { store.d.code[key] = ta.value; store.save(); fit(); };
   ta.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); } };
   if (x.h) $('hint').onclick = () => { const h = $('ht'); h.hidden = !h.hidden; h.textContent = x.h; };
-  if (x.a) $('sol').onclick = () => { ta.value = x.a; ta.oninput(); };
+  // Cách viết trong Oracle, hiện sau khi đạt hoặc khi xem lời giải
+  const oz = () => { if (!ora() || !(x.a || EXORA[key])) return; const [q, note] = EXORA[key] || [x.a, 'Câu này viết giống hệt trong Oracle.']; const z = $('oz'); z.hidden = false; z.innerHTML = `<h2 style="margin-bottom:8px">Viết trong Oracle</h2>${sql(q)}${note ? `<p style="margin-top:8px">${esc(note)}</p>` : ''}`; };
+  if (x.free && EXORA[key]) oz();
+  if (x.a) $('sol').onclick = () => { ta.value = x.a; ta.oninput(); oz(); };
+  if (ora()) $('cp').onclick = async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(oraSeed()); b.textContent = 'Đã chép'; } catch { const z = $('oz'); z.hidden = false; z.innerHTML = '<h2 style="margin-bottom:8px">Dữ liệu mẫu cho Oracle</h2>' + sql(oraSeed()); z.scrollIntoView(); } };
   $('reset').onclick = () => { ta.value = x.s; delete store.d.code[key]; store.save(); fit(); };
   btn.onclick = run;
   const say2 = (kind, t, p, pre) => { fb.className = 'fb pad ' + kind; fb.innerHTML = `<strong>${esc(t)}</strong>${p ? `<span>${esc(p)}</span>` : ''}${pre ? `<pre>${esc(pre)}</pre>` : ''}`; };
@@ -130,7 +142,7 @@ function labPage(id, i) {
       const A = x.c ? u.state : u.result, Bx = x.c ? s.state : s.result;
       if (!A) { say2('badb', 'Chưa đạt', x.c ? 'Chưa tìm thấy đối tượng hoặc dữ liệu mà đề bài yêu cầu.' : 'Câu lệnh không trả về bảng kết quả nào.', u.stateError); res.innerHTML = `<h2 style="margin-bottom:8px">Kết quả cần đạt</h2>` + show(Bx); return; }
       const ok = A.cols.length === Bx.cols.length && same(A, Bx, x.o), d = diff(A, Bx);
-      if (ok) { store.d.lab[key] = 1; store.save(); const cur = app.querySelector('.side a[aria-current]'); if (cur && !cur.querySelector('span')) cur.insertAdjacentHTML('beforeend', '<span>Đạt</span>'); const sm = cur?.closest('details')?.querySelector('summary span'); if (sm) sm.textContent = `${list.filter((_, k) => store.d.lab[id + ':' + k]).length}/${list.filter(e => !e.free).length}`; }
+      if (ok) { oz(); store.d.lab[key] = 1; store.save(); const cur = app.querySelector('.side a[aria-current]'); if (cur && !cur.querySelector('span')) cur.insertAdjacentHTML('beforeend', '<span>Đạt</span>'); const sm = cur?.closest('details')?.querySelector('summary span'); if (sm) sm.textContent = `${list.filter((_, k) => store.d.lab[id + ':' + k]).length}/${list.filter(e => !e.free).length}`; }
       say2(ok ? 'good' : 'badb', ok ? 'Đạt' : 'Chưa đạt', ok ? `Kết quả khớp cả ${Bx.rows.length} dòng.` : A.cols.length !== Bx.cols.length ? `Kết quả cần ${Bx.cols.length} cột, câu của bạn trả ${A.cols.length} cột.` : !d.miss.length && !d.extra.length ? 'Đúng các dòng nhưng sai thứ tự.' : [d.miss.length && `Thiếu ${d.miss.length} dòng`, d.extra.length && `${d.extra.length} dòng không đúng`].filter(Boolean).join(', ') + '.');
       const cap = x.c ? ['Trạng thái sau khi bạn chạy', 'Trạng thái cần đạt'] : ['Kết quả của bạn', 'Kết quả cần đạt'];
       res.innerHTML = `<div class="cols"><div style="flex-basis:320px"><strong>${cap[0]}</strong>${show(A, (r, k) => !ok && d.extra.includes(k) ? 'bad' : '')}</div><div style="flex-basis:320px"><strong>${cap[1]}</strong>${show(Bx, (r, k) => !ok && d.miss.includes(k) ? 'keep' : '')}</div></div>${!ok && (d.miss.length || d.extra.length) ? '<p class="mute" style="margin-top:8px">Nền cam: dòng thừa hoặc sai. Nền xanh: dòng bạn còn thiếu.</p>' : ''}`;
@@ -138,11 +150,14 @@ function labPage(id, i) {
     finally { btn.disabled = false; }
   }
 }
-const lesson_link = id => byId[id] ? `<a class="btn" href="#bai-${id}">Xem lại bài ${byId[id].title}</a>` : '';
-const next_link = (id, i) => { if (id === 'choi') return ''; if (EX[id][i + 1]) return `<a class="btn main" href="#lab-${id}-${i + 2}">Bài tập sau</a>`; const L = LESSONS.filter(l => EX[l.id]), n = L[L.findIndex(l => l.id === id) + 1]; return n ? `<a class="btn main" href="#lab-${n.id}">Sang ${n.title}</a>` : ''; };
+const lesson_link = id => byId[id] ? `<a class="btn" href="#bai-${id}">Xem lại bài ${nm(byId[id])}</a>` : '';
+const next_link = (id, i) => { if (id === 'choi') return ''; if (EX[id][i + 1]) return `<a class="btn main" href="#lab-${id}-${i + 2}">Bài tập sau</a>`; const L = LESSONS.filter(l => EX[l.id]), n = L[L.findIndex(l => l.id === id) + 1]; return n ? `<a class="btn main" href="#lab-${n.id}">Sang ${nm(n)}</a>` : ''; };
 
 /* ---------- Điều hướng ---------- */
+const dbs = document.querySelectorAll('[data-db]');
+dbs.forEach(b => { b.onclick = () => { if (store.d.db === b.dataset.db) return; store.d.db = b.dataset.db; store.save(); const y = scrollY; route(); scrollTo(0, y); }; });
 function route() {
+  dbs.forEach(b => b.setAttribute('aria-pressed', (b.dataset.db === 'ora') === ora()));
   const h = location.hash.slice(1); let nav = 'home';
   const m = h.match(/^lab-(.+?)(?:-(\d+))?$/);
   if (h === 'hoc' || h.startsWith('bai-')) { nav = 'bai'; lessonPage(byId[h.slice(4)] || byId[store.d.last] || byId[nextId()]); }

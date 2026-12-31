@@ -32,8 +32,11 @@ const bar = (label, val, max, text, warm) => `<div class="bar${warm ? ' warm' : 
 const rng = (key, label, min, max, val, step = 1) => `<label class="rng">${esc(label)}<input type="range" data-i="${key}" min="${min}" max="${max}" step="${step}" value="${val}"></label>`;
 
 // Một mô phỏng: view(s) vẽ kết quả, ctl(s) vẽ thanh trượt / ô nhập (không vẽ lại khi đang kéo).
+// XF: các phép thay cú pháp cho hệ đang chọn, đọc lúc gắn mô phỏng vào trang.
+let XF = [];
 function viz(init, view, on = {}, ctl = () => '') {
   return el => {
+    const xf = XF, tr = h => xf.reduce((x, [a, b]) => x.replace(a, b), h);
     const s = structuredClone(init);
     el.className = 'viz';
     el.innerHTML = '<div class="ctl"></div><div class="out"></div>';
@@ -42,7 +45,7 @@ function viz(init, view, on = {}, ctl = () => '') {
       const f = document.activeElement;
       const key = f && el.contains(f) && f.dataset.a ? [f.dataset.a, f.dataset.v] : null;
       if (all) c.innerHTML = ctl(s);
-      o.innerHTML = view(s);
+      o.innerHTML = tr(view(s));
       if (key) [...el.querySelectorAll('[data-a]')].find(b => b.dataset.a === key[0] && b.dataset.v === key[1])?.focus({ preventScroll: true });
     };
     el.onclick = e => {
@@ -87,7 +90,7 @@ const timeline = (rows, now = rows.length, names = ['Phiên A', 'Phiên B']) => 
 
 // Tiến độ học, lưu trong trình duyệt của người xem.
 const store = {
-  d: { done: {}, lab: {}, code: {}, last: '' },
+  d: { done: {}, lab: {}, code: {}, last: '', db: 'ora' },
   load() { try { Object.assign(this.d, JSON.parse(localStorage.getItem('on-sql') || '{}')); } catch { /* không có storage thì chạy bình thường */ } },
   save() { try { localStorage.setItem('on-sql', JSON.stringify(this.d)); } catch { /* bỏ qua */ } }
 };
