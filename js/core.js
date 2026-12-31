@@ -1,7 +1,8 @@
 // Hàm dùng chung cho mọi bài học.
 const LESSONS = [];
 const STAGES = ['Nền tảng', 'Truy vấn', 'Thiết kế', 'Bên trong database', 'Vận hành và mở rộng'];
-const lesson = o => LESSONS.push(o);
+// before: mã bài đứng ngay sau bài được thêm (bỏ trống thì thêm vào cuối)
+const lesson = (o, before) => LESSONS.splice(before ? LESSONS.findIndex(l => l.id === before) : LESSONS.length, 0, o);
 
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // Văn bản thường, phần trong `...` thành <code>

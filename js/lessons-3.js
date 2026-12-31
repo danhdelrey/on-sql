@@ -47,7 +47,7 @@ CREATE INDEX ON bai_hat (ca_si_id);   -- PostgreSQL không tự tạo`,
     ['Xoá bài hát thì lượt thích của bài đó không còn ý nghĩa. Chọn gì?', [['ON DELETE SET NULL', 'bai_hat_id nằm trong khoá chính của bảng nối nên không thể NULL.'], ['ON DELETE RESTRICT', 'Sẽ không xoá được bài nào đã có lượt thích.'], ['ON DELETE CASCADE', 'Đúng. Lượt thích phụ thuộc hoàn toàn vào bài hát.']], 2]]
 });
 
-lesson({ s: 2, id: 'chuan-hoa', title: 'Chuẩn hoá',
+lesson({ s: 2, id: 'chuan-hoa', title: 'Chuẩn hoá: tổng quan',
   def: 'Chuẩn hoá tách bảng dựa trên phụ thuộc hàm (X → Y: biết X thì xác định được Y) để mỗi sự kiện chỉ lưu ở một chỗ. Mục đích là loại bỏ dị thường khi thêm, sửa, xoá.',
   viz: flow([
     { t: 'Bảng ban đầu', p: 'Một ô chứa nhiều giá trị. Không thể tìm “ai có bài Phố cũ” bằng phép so sánh bằng, cũng không đặt được khoá ngoại.', h: tb(['album_id', 'album', 'ca_si', 'quoc_gia', 'bai_hat'], [[1, 'Mùa hạ', 'An', 'Việt Nam', 'Mưa đầu hạ, Phố cũ'], [2, 'Khơi xa', 'Bình', 'Việt Nam', 'Gió biển']], { cell: (v, k) => k === 4 ? 'bad' : '' }) },

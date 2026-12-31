@@ -658,7 +658,7 @@ const EXORA = {
 };
 
 // Đổi SEED của PostgreSQL thành script chạy được trong Oracle
-const oraSeed = () => SEED.trim().split(/;\s*\n/).map(s => s.trim().replace(/;$/, '')).filter(Boolean).flatMap(s => {
+const oraSeed = (extra = '') => (SEED + extra).trim().split(/;\s*\n/).map(s => s.trim().replace(/;$/, '')).filter(Boolean).flatMap(s => {
   const m = s.match(/^INSERT INTO (\w+) VALUES\s*([\s\S]+)$/);
   if (!m) return [s.replace(/\binteger\b/g, 'NUMBER(10)').replace(/\btext\b/g, 'VARCHAR2(200 CHAR)').replace(/\bdate\b/g, 'DATE') + ';'];
   return m[2].match(/\((?:[^()']|'[^']*')*\)/g).map(r => `INSERT INTO ${m[1]} VALUES ${r.replace(/'(\d{4}-\d\d-\d\d)'/g, "DATE '$1'")};`);

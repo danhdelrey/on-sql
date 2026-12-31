@@ -4,7 +4,7 @@ const app = document.getElementById('app');
 const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
 const ora = () => store.d.db !== 'pg';
 // Bài học theo hệ đang chọn: phần của Oracle ghi đè lên bài gốc
-const pick = l => ora() ? { ...l, rep: [], ...ORA[l.id] } : { ...l, rep: [] };
+const pick = l => ora() ? { ...l, rep: [], ...l.ora, ...ORA[l.id] } : { ...l, rep: [] };
 const nm = l => pick(l).title;
 const nextId = () => (LESSONS.find(l => !store.d.done[l.id]) || LESSONS[0]).id;
 const doneIn = s => LESSONS.filter(l => l.s === s && store.d.done[l.id]).length;
@@ -120,7 +120,7 @@ function labPage(id, i) {
   const oz = () => { if (!ora() || !(x.a || EXORA[key])) return; const [q, note] = EXORA[key] || [x.a, 'Câu này viết giống hệt trong Oracle.']; const z = $('oz'); z.hidden = false; z.innerHTML = `<h2 style="margin-bottom:8px">Viết trong Oracle</h2>${sql(q)}${note ? `<p style="margin-top:8px">${esc(note)}</p>` : ''}`; };
   if (x.free && EXORA[key]) oz();
   if (x.a) $('sol').onclick = () => { ta.value = x.a; ta.oninput(); oz(); };
-  if (ora()) $('cp').onclick = async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(oraSeed()); b.textContent = 'Đã chép'; } catch { const z = $('oz'); z.hidden = false; z.innerHTML = '<h2 style="margin-bottom:8px">Dữ liệu mẫu cho Oracle</h2>' + sql(oraSeed()); z.scrollIntoView(); } };
+  if (ora()) $('cp').onclick = async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(oraSeed(x.raw ? x.pre : '')); b.textContent = 'Đã chép'; } catch { const z = $('oz'); z.hidden = false; z.innerHTML = '<h2 style="margin-bottom:8px">Dữ liệu mẫu cho Oracle</h2>' + sql(oraSeed(x.raw ? x.pre : '')); z.scrollIntoView(); } };
   $('reset').onclick = () => { ta.value = x.s; delete store.d.code[key]; store.save(); fit(); };
   btn.onclick = run;
   const say2 = (kind, t, p, pre) => { fb.className = 'fb pad ' + kind; fb.innerHTML = `<strong>${esc(t)}</strong>${p ? `<span>${esc(p)}</span>` : ''}${pre ? `<pre>${esc(pre)}</pre>` : ''}`; };
